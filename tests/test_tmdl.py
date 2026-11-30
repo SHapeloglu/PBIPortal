@@ -99,3 +99,55 @@ def test_parse_preserves_doc_comment_and_flag():
     assert col.name == "C"
     assert col.doc == "Aciklama"
     assert col.children[0].kind == "flag"
+
+
+# TMDL kılavuzundaki "Import Table" örneği (sekmelerle girintili).
+GUIDELINE_IMPORT_TABLE = "\n".join(
+    [
+        "table Customer",
+        "",
+        "\t/// Total number of customers",
+        "\tmeasure '# Customers' = COUNTROWS(Customer)",
+        "\t\tformatString: #,##0",
+        "",
+        "\tcolumn CustomerId",
+        "\t\tdataType: int64",
+        "\t\tisHidden",
+        "\t\tsummarizeBy: none",
+        "\t\tsourceColumn: CustomerId",
+        "",
+        "\tcolumn 'Customer Name'",
+        "\t\tdataType: string",
+        "\t\tsourceColumn: CustomerName",
+        "",
+        "\tpartition Customer = m",
+        "\t\tmode: import",
+        "\t\tsource =",
+        "\t\t\tlet",
+        '\t\t\t\tSource = Sql.Database(#"Server", #"Database"),',
+        '\t\t\t\tCustomer = Source{[Schema="dbo", Item="Customer"]}[Data]',
+        "\t\t\tin",
+        "\t\t\t\tCustomer",
+        "",
+    ]
+)
+
+
+def test_guideline_import_table_example():
+    from pbikit.model import ModelSnapshot
+    from pbikit.tmdl import _collect
+
+    model = ModelSnapshot(source="kilavuz")
+    _collect(parse_tmdl(GUIDELINE_IMPORT_TABLE), model)
+
+    assert model.tables == ["Customer"]
+    assert len(model.measures) == 1
+    assert model.measures[0].name == "# Customers"
+    assert model.measures[0].description == "Total number of customers"
+    assert model.measures[0].format_string == "#,##0"
+    assert [(c.name, c.dtype) for c in model.columns] == [
+        ("CustomerId", "int64"),
+        ("Customer Name", "string"),
+    ]
+    assert model.queries[0].expression.splitlines()[0] == "let"
+    assert 'Sql.Database(#"Server"' in model.queries[0].expression
