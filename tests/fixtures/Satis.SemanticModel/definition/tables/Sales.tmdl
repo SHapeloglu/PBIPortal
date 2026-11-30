@@ -1,0 +1,39 @@
+table Sales
+
+	/// Toplam satis tutari
+	measure 'Total Sales' = SUM(Sales[Amount])
+		formatString: #,##0.00
+		displayFolder: Temel
+
+	/// Kar marji
+	measure 'Margin %' = ```
+			DIVIDE([Total Profit], [Total Sales])
+		```
+		formatString: 0.00%
+
+	measure 'Total Profit' = SUM(Sales[Profit])
+		formatString: #,##0.00
+		displayFolder: Temel
+
+	column CustomerId
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: CustomerId
+
+	column Amount
+		dataType: decimal
+		sourceColumn: Amount
+
+	column Profit
+		dataType: decimal
+		sourceColumn: Profit
+
+	partition Sales = m
+		mode: import
+		source =
+			let
+				Kaynak = Sql.Database("localhost", "satis"),
+				Satis = Kaynak{[Schema="dbo", Item="Sales"]}[Data]
+			in
+				Satis
