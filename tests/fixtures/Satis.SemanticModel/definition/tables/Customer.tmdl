@@ -1,0 +1,19 @@
+table Customer
+
+	column CustomerId
+		dataType: int64
+		isHidden
+		sourceColumn: CustomerId
+
+	column 'Customer Name'
+		dataType: string
+		sourceColumn: CustomerName
+
+	partition Customer = m
+		mode: import
+		source =
+			let
+				Kaynak = Sql.Database("localhost", "satis"),
+				Musteri = Kaynak{[Schema="dbo", Item="Customer"]}[Data]
+			in
+				Musteri

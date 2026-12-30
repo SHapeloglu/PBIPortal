@@ -1,0 +1,6 @@
+model Model
+	culture: tr-TR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+ref table Customer
+ref table Sales

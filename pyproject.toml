@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pbikit"
+version = "0.1.0"
+description = "Power BI .pbix modellerini incelemek, belgelemek, denetlemek ve Git'te karşılaştırmak için araçlar"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pbixray>=0.15.5",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.2,<2",
+]
+dev = [
+    "pytest>=8",
+    "mcp>=1.2,<2",
+]
+
+[project.scripts]
+pbikit = "pbikit.cli:main"
+pbikit-mcp = "pbikit.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,10 @@
+relationship 'Sales to Customer'
+	fromColumn: Sales.CustomerId
+	toColumn: Customer.CustomerId
+
+/// Pasif: USERELATIONSHIP ile kullanilir
+relationship 'Sales Ship Customer'
+	isActive: false
+	fromColumn: Sales.CustomerId
+	toColumn: Customer.CustomerId
+	crossFilteringBehavior: bothDirections
