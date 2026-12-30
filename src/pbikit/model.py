@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .security import mask_secrets
+
 # Power BI her tarih kolonu için otomatik gizli tablo üretir (LocalDateTable_<guid>).
 _AUTO_TABLE = re.compile(r"^(LocalDateTable|DateTableTemplate)_[0-9a-fA-F-]{36}$")
 
@@ -76,7 +78,11 @@ class ModelSnapshot:
         return sorted(t for t in self.tables if not is_auto_table(t))
 
     def to_dict(self) -> dict[str, Any]:
-        """Kararlı sıralı bir sözlük üretir; aynı model her zaman aynı JSON'u verir."""
+        """Kararlı sıralı bir sözlük üretir; aynı model her zaman aynı JSON'u verir.
+
+        Power Query metinlerindeki gizli değerler (şifre, token) maskelenir: bu sözlük
+        snapshot dosyasına yazılır ve Git'e girebilir.
+        """
         return {
             "source": self.source,
             "model_size_bytes": self.model_size_bytes,
@@ -84,7 +90,10 @@ class ModelSnapshot:
             "columns": [asdict(c) for c in sorted(self.columns, key=lambda c: (c.table, c.name))],
             "measures": [asdict(m) for m in sorted(self.measures, key=lambda m: (m.table, m.name))],
             "relationships": [asdict(r) for r in sorted(self.relationships, key=Relationship.key)],
-            "queries": [asdict(q) for q in sorted(self.queries, key=lambda q: q.table)],
+            "queries": [
+                {**asdict(q), "expression": mask_secrets(q.expression)}
+                for q in sorted(self.queries, key=lambda q: q.table)
+            ],
         }
 
     @classmethod

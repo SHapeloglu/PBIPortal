@@ -33,6 +33,24 @@ def test_snapshot_file_uses_lf_and_utf8(sample_model, tmp_path):
     raw.decode("utf-8")  # geçerli UTF-8 olmalı
 
 
+def test_snapshot_file_masks_secrets(sample_model, tmp_path):
+    # Snapshot Git'e girebilir; şifre değeri dosyada açık metin olmamalı.
+    path = tmp_path / "model.json"
+    write_snapshot(sample_model, path)
+    text = path.read_text(encoding="utf-8")
+    assert "gizli123" not in text
+    assert "Password=***" in text
+
+
+def test_lint_still_flags_secret_key_from_snapshot(sample_model, tmp_path):
+    from pbikit.lint import lint
+
+    path = tmp_path / "model.json"
+    write_snapshot(sample_model, path)
+    rules = {f.rule for f in lint(read_snapshot(path))}
+    assert "QUERY_SECRET" in rules
+
+
 def test_from_dict_rejects_missing_source():
     import pytest
 
